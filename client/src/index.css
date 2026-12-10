@@ -1,0 +1,412 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --wm-canvas: #090b10;
+    --wm-surface: #0f131b;
+    --wm-surface-elevated: #151a25;
+    --wm-border: rgba(148, 163, 184, 0.14);
+    --wm-border-strong: rgba(148, 163, 184, 0.24);
+    --wm-accent-cyan: #22d3ee;
+    --wm-accent-emerald: #34d399;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: var(--wm-canvas);
+    color: #f1f5f9;
+  }
+
+  body {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+      "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(34, 211, 238, 0.07), transparent),
+      radial-gradient(ellipse 60% 40% at 100% 0%, rgba(16, 185, 129, 0.04), transparent);
+    background-attachment: fixed;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition-property: color, background-color, border-color, opacity, transform;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid rgba(34, 211, 238, 0.8);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .wm-card {
+    background-color: rgba(15, 19, 27, 0.78);
+    border: 1px solid var(--wm-border);
+    box-shadow:
+      0 1px 0 0 rgba(255, 255, 255, 0.03) inset,
+      0 12px 32px -12px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(12px);
+  }
+
+  .wm-surface {
+    background-color: rgba(9, 11, 16, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+  }
+}
+
+/* Refined dark scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #273244 #090b10;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #273244;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #3f4f68;
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mono-metric {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+      "Liberation Mono", "Courier New", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Legacy entrance aliases */
+  .animate-fade-in {
+    animation: wm-fade-in 160ms ease-out both;
+  }
+
+  .animate-slide-up {
+    animation: wm-modal-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-pulse-subtle {
+    animation: warpmesh-pulse-subtle 2.2s ease-in-out infinite;
+  }
+
+  /* 60fps GPU-composited WarpMesh Motion Primitives */
+  .wm-backdrop-enter {
+    animation: wm-fade-in 160ms ease-out both;
+  }
+
+  .wm-modal-enter {
+    animation: wm-modal-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .wm-popover-enter {
+    transform-origin: top right;
+    animation: wm-popover-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .wm-offer-enter {
+    animation: wm-offer-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .wm-toast-enter {
+    animation: wm-toast-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .wm-stagger-item {
+    animation: wm-stagger-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .wm-badge-pop {
+    animation: wm-badge-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .wm-live-dot {
+    position: relative;
+  }
+
+  .wm-live-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background-color: currentColor;
+    pointer-events: none;
+    animation: wm-sonar-pulse 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  .wm-radar-ring {
+    position: absolute;
+    border-radius: 9999px;
+    border: 1px solid rgba(34, 211, 238, 0.42);
+    pointer-events: none;
+    animation: wm-radar-expand 3.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  .wm-radar-ring-delay {
+    animation-delay: 1.6s;
+  }
+
+  .wm-progress-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .wm-progress-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.35) 50%,
+      transparent 100%
+    );
+    animation: wm-shimmer-sweep 1.35s linear infinite;
+    will-change: transform;
+  }
+
+  .wm-drop-beam {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .wm-drop-beam::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    padding: 2px;
+    background: linear-gradient(
+      115deg,
+      rgba(34, 211, 238, 0.15) 0%,
+      rgba(34, 211, 238, 0.95) 35%,
+      rgba(52, 211, 153, 0.95) 65%,
+      rgba(52, 211, 153, 0.15) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    animation: wm-beam-pulse 1.5s ease-in-out infinite;
+    will-change: opacity, transform;
+  }
+
+  .wm-packet-chevron {
+    animation: wm-packet-chevron 1.05s ease-in-out infinite;
+    will-change: opacity, transform;
+  }
+
+  .wm-svg-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: wm-sonar-pulse 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    will-change: transform, opacity;
+  }
+}
+
+@keyframes wm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wm-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes wm-popover-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes wm-offer-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes wm-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes wm-stagger-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wm-badge-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes wm-sonar-pulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes wm-radar-expand {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.82);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+@keyframes wm-shimmer-sweep {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes wm-beam-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes wm-packet-chevron {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(1.5px, 0, 0);
+  }
+}
+
+@keyframes warpmesh-pulse-subtle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-slide-up,
+  .animate-pulse-subtle,
+  .wm-backdrop-enter,
+  .wm-modal-enter,
+  .wm-popover-enter,
+  .wm-offer-enter,
+  .wm-toast-enter,
+  .wm-stagger-item,
+  .wm-badge-pop {
+    animation: none !important;
+  }
+
+  .wm-packet-chevron {
+    animation: none !important;
+    opacity: 0.85;
+    transform: none;
+  }
+
+  .wm-radar-ring,
+  .wm-radar-ring-delay,
+  .wm-live-dot::after,
+  .wm-progress-shimmer::after,
+  .wm-drop-beam::before,
+  .wm-svg-halo {
+    display: none !important;
+    animation: none !important;
+  }
+}

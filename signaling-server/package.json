@@ -1,0 +1,23 @@
+{
+  "name": "warpmesh-signaling-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server-node.ts",
+    "start": "tsx src/server-node.ts",
+    "build": "tsc --noEmit",
+    "deploy:cf": "wrangler deploy"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241112.0",
+    "@types/node": "^22.9.0",
+    "@types/ws": "^8.5.13",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "wrangler": "^3.88.0"
+  }
+}

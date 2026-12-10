@@ -1,0 +1,15 @@
+{
+  "name": "warpmesh",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-server direct-to-disk WebRTC P2P file, folder, and clipboard transfer mesh",
+  "scripts": {
+    "install:all": "npm --prefix signaling-server install && npm --prefix client install",
+    "build:all": "npm --prefix signaling-server run build && npm --prefix client run build",
+    "dev:server": "npm --prefix signaling-server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "start:all": "node scripts/dev-launcher.mjs",
+    "test": "npx --prefix signaling-server tsx tests/verify-all.ts"
+  }
+}

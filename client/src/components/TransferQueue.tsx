@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -14,6 +14,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import {
+  hasCachedSaveFolder,
+  requestSaveFolderAccess,
+} from '../core/FileSystemEngine';
 import type {
   BrowserCapabilities,
   FileTransferState,
@@ -582,6 +586,9 @@ export const TransferQueue: React.FC<TransferQueueProps> = ({
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<QueueFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [autoAccept, setAutoAccept] = useState(false);
+  const [folderReady, setFolderReady] = useState(() => hasCachedSaveFolder());
+  const autoAcceptedRef = useRef<Set<string>>(new Set());
 
   const activeCount = useMemo(
     () => transfers.filter((b) => isBatchActive(b.status)).length,
@@ -612,24 +619,56 @@ export const TransferQueue: React.FC<TransferQueueProps> = ({
     });
   }, [transfers, filter, searchQuery]);
 
-  const handleAccept = async (
-    batchId: string,
-    mode?: SaveMode,
-  ): Promise<void> => {
-    setAcceptingId(batchId);
-    try {
-      await onAcceptOffer(batchId, mode);
-    } finally {
-      setAcceptingId((curr) => (curr === batchId ? null : curr));
+  const handleAccept = useCallback(
+    async (batchId: string, mode?: SaveMode): Promise<void> => {
+      setAcceptingId(batchId);
+      try {
+        await onAcceptOffer(batchId, mode);
+        setFolderReady(hasCachedSaveFolder());
+      } finally {
+        setAcceptingId((curr) => (curr === batchId ? null : curr));
+      }
+    },
+    [onAcceptOffer],
+  );
+
+  const handleToggleAutoAccept = async (): Promise<void> => {
+    if (autoAccept) {
+      setAutoAccept(false);
+      return;
     }
+    if (capabilities.supportsDirectDisk && !hasCachedSaveFolder()) {
+      const granted = await requestSaveFolderAccess();
+      setFolderReady(granted);
+      if (!granted) return;
+    }
+    setAutoAccept(true);
   };
+
+  useEffect(() => {
+    if (!autoAccept || acceptingId !== null || pendingOffers.length === 0) return;
+    if (capabilities.supportsDirectDisk && !hasCachedSaveFolder()) return;
+
+    const nextOffer = pendingOffers.find((o) => !autoAcceptedRef.current.has(o.batchId));
+    if (!nextOffer) return;
+
+    autoAcceptedRef.current.add(nextOffer.batchId);
+    void handleAccept(nextOffer.batchId, capabilities.recommendedMode);
+  }, [
+    acceptingId,
+    autoAccept,
+    capabilities.recommendedMode,
+    capabilities.supportsDirectDisk,
+    handleAccept,
+    pendingOffers,
+  ]);
 
   return (
     <section className="wm-card rounded-2xl p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-            Transfer Queue
+            Transfers
           </h2>
           <span className="mono-metric rounded-full border border-slate-800 bg-slate-950 px-2 py-0.5 text-[11px] text-slate-300">
             {transfers.length}
@@ -637,6 +676,26 @@ export const TransferQueue: React.FC<TransferQueueProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleToggleAutoAccept()}
+            className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+              autoAccept
+                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
+                : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-cyan-500/40 hover:text-cyan-200'
+            }`}
+            title={
+              capabilities.supportsDirectDisk
+                ? 'Grant Downloads folder access once and automatically save all incoming files into new WarpMesh subfolders'
+                : 'Automatically download incoming files to your Downloads folder'
+            }
+          >
+            {autoAccept
+              ? 'Auto-Save Incoming: ON'
+              : folderReady
+                ? 'Auto-Save Incoming: OFF'
+                : 'Enable Auto-Save to Downloads'}
+          </button>
           {transfers.length > 0 && (
             <div className="flex items-center gap-0.5 rounded-lg border border-slate-800 bg-slate-950 p-0.5 text-[11px]">
               {(
@@ -719,7 +778,7 @@ export const TransferQueue: React.FC<TransferQueueProps> = ({
                     <div className="flex items-center gap-2">
                       <span className="wm-live-dot inline-flex h-2 w-2 rounded-full bg-cyan-400 text-cyan-400" />
                       <h3 className="text-xs font-semibold text-cyan-100">
-                        Incoming Transfer from {offer.senderName}
+                        Incoming Files from {offer.senderName}
                       </h3>
                     </div>
 
@@ -755,13 +814,13 @@ export const TransferQueue: React.FC<TransferQueueProps> = ({
                       <HardDrive className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
                       {capabilities.supportsDirectDisk ? (
                         <span>
-                          <strong className="font-medium text-emerald-300">Direct-to-Disk:</strong>{' '}
-                          writes straight into your chosen folder with zero RAM buffering.
+                          <strong className="font-medium text-emerald-300">Auto-Folder Save:</strong>{' '}
+                          automatically creates a new <code className="text-slate-300">WarpMesh</code> folder inside your Downloads folder.
                         </span>
                       ) : (
                         <span>
-                          <strong className="font-medium text-amber-300">Fallback Streaming:</strong>{' '}
-                          streams via {capabilities.recommendedMode === 'opfs' ? 'OPFS sandbox' : 'ZIP download'} on {capabilities.browserName}.
+                          <strong className="font-medium text-emerald-300">Direct Download:</strong>{' '}
+                          saves straight into your device&apos;s Downloads folder.
                         </span>
                       )}
                     </p>
@@ -781,8 +840,10 @@ export const TransferQueue: React.FC<TransferQueueProps> = ({
                           <FolderDown className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>
                             {busy
-                              ? 'Opening Folder Picker…'
-                              : 'Select Save Folder & Accept All'}
+                              ? 'Saving…'
+                              : folderReady
+                                ? 'Auto-Save to Downloads'
+                                : 'Save to Downloads (Auto Folder)'}
                           </span>
                         </button>
                         {capabilities.supportsOPFS && (
@@ -813,12 +874,8 @@ export const TransferQueue: React.FC<TransferQueueProps> = ({
                           <FolderDown className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>
                             {busy
-                              ? 'Starting…'
-                              : `Accept All (${
-                                  capabilities.recommendedMode === 'opfs'
-                                    ? 'OPFS Stream'
-                                    : 'ZIP Stream'
-                                })`}
+                              ? 'Downloading…'
+                              : 'Download to Device'}
                           </span>
                         </button>
                         {capabilities.recommendedMode !== 'zip-stream' && (

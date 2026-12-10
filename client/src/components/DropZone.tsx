@@ -523,15 +523,15 @@ export const DropZone: React.FC<DropZoneProps> = ({
 
         <h2 className="text-sm font-semibold tracking-tight text-slate-100">
           {isScanning
-            ? 'Scanning directory hierarchy…'
-            : 'Drop files or nested folders to stream'}
+            ? 'Scanning folder…'
+            : 'Send Files or Folders'}
         </h2>
         <p className="mt-1 max-w-md text-xs text-slate-400">
-          Zero-RAM disk streaming for multi-terabyte archives and folders. Press{' '}
+          Drag &amp; drop anything here, pick files below, or press{' '}
           <kbd className="rounded border border-slate-700/90 bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
             Ctrl+V
           </kbd>{' '}
-          anywhere to paste files, screenshots, or text.
+          to paste files, screenshots, or links.
         </p>
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
@@ -542,7 +542,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
             className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3.5 py-2 text-xs font-semibold text-cyan-100 hover:bg-cyan-500/25 active:scale-[0.98] disabled:opacity-50"
           >
             <FilePlus2 className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
-            <span>Add Files</span>
+            <span>Choose Files</span>
           </button>
 
           <button
@@ -552,7 +552,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/90 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-100 hover:border-cyan-500/45 hover:bg-slate-800 active:scale-[0.98] disabled:opacity-50"
           >
             <FolderPlus className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
-            <span>Add Folder</span>
+            <span>Choose Folder</span>
           </button>
         </div>
       </div>

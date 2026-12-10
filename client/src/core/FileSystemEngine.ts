@@ -78,10 +78,10 @@ export function detectBrowserCapabilities(): BrowserCapabilities {
     recommendedMode = 'direct-disk';
   } else if (supportsOPFS) {
     recommendedMode = 'opfs';
-    notice = `${browserName} does not expose showDirectoryPicker(). Transfers will stream via Origin Private File System (OPFS) or uncompressed ZIP download.`;
+    notice = `Incoming files will download automatically to your device's Downloads folder.`;
   } else {
     recommendedMode = 'zip-stream';
-    notice = `${browserName} lacks direct disk streaming. Large multi-GB transfers should use Chrome, Edge, or Brave for zero-RAM direct-to-disk streaming.`;
+    notice = `Incoming files will download straight to your device's Downloads folder.`;
   }
 
   return {
@@ -337,6 +337,35 @@ interface ManagedFileTarget {
  * - `opfs`: streams chunks to Origin Private File System, then triggers browser download on completion.
  * - `zip-stream`: streams received files into an uncompressed ZIP download via `client-zip`.
  */
+let cachedSaveParentHandle: FileSystemDirectoryHandle | null = null;
+
+export function hasCachedSaveFolder(): boolean {
+  return cachedSaveParentHandle !== null;
+}
+
+export async function requestSaveFolderAccess(): Promise<boolean> {
+  const win = typeof window !== 'undefined' ? (window as WindowWithFS) : undefined;
+  if (typeof win?.showDirectoryPicker !== 'function') {
+    return false;
+  }
+  try {
+    cachedSaveParentHandle = await win.showDirectoryPicker({
+      id: 'warpmesh-downloads',
+      startIn: 'downloads',
+      mode: 'readwrite',
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function buildAutoSubfolderName(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `Transfer_${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+}
+
 export class DiskBatchWriter {
   public readonly mode: SaveMode;
   private readonly batchId: string;
@@ -356,7 +385,32 @@ export class DiskBatchWriter {
       if (typeof win.showDirectoryPicker !== 'function') {
         throw new Error('File System Access API (showDirectoryPicker) is not supported in this browser.');
       }
-      this.rootDirHandle = await win.showDirectoryPicker({ mode: 'readwrite' });
+
+      let parentHandle = cachedSaveParentHandle;
+      if (parentHandle) {
+        try {
+          const warpmeshRoot = await parentHandle.getDirectoryHandle('WarpMesh', { create: true });
+          this.rootDirHandle = await warpmeshRoot.getDirectoryHandle(buildAutoSubfolderName(), {
+            create: true,
+          });
+        } catch {
+          parentHandle = null;
+          cachedSaveParentHandle = null;
+        }
+      }
+
+      if (!this.rootDirHandle) {
+        parentHandle = await win.showDirectoryPicker({
+          id: 'warpmesh-downloads',
+          startIn: 'downloads',
+          mode: 'readwrite',
+        });
+        cachedSaveParentHandle = parentHandle;
+        const warpmeshRoot = await parentHandle.getDirectoryHandle('WarpMesh', { create: true });
+        this.rootDirHandle = await warpmeshRoot.getDirectoryHandle(buildAutoSubfolderName(), {
+          create: true,
+        });
+      }
     } else if (this.mode === 'opfs' || this.mode === 'zip-stream') {
       if (typeof navigator !== 'undefined' && typeof navigator.storage?.getDirectory === 'function') {
         const opfsRoot = await navigator.storage.getDirectory();

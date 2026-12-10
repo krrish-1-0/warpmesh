@@ -59,8 +59,7 @@ export const BrowserBanner: React.FC<BrowserBannerProps> = ({
   const isStaticHostMissingSignaling =
     isHostedStaticWithoutSignaling(signalingUrl);
 
-  const isHealthyDirectDisk =
-    capabilities.supportsDirectDisk && relayedPeers.length === 0;
+  const isHealthyDirectDisk = relayedPeers.length === 0;
 
   const defaultSignalingUrl = getDefaultSignalingUrl();
   const isCustomSignalingUrl = Boolean(
@@ -244,15 +243,13 @@ export const BrowserBanner: React.FC<BrowserBannerProps> = ({
         </div>
       )}
 
-      {/* Compact Capability / Fallback / TURN Notice Bar */}
+      {/* Compact Capability / Status Notice Bar */}
       {showCapabilityBar && (
         <div
           className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs ${
-            !capabilities.supportsDirectDisk
-              ? 'border-amber-500/30 bg-amber-950/20'
-              : relayedPeers.length > 0
-                ? 'border-amber-500/25 bg-slate-900/75'
-                : 'border-slate-800/80 bg-slate-900/55'
+            relayedPeers.length > 0
+              ? 'border-amber-500/25 bg-slate-900/75'
+              : 'border-slate-800/80 bg-slate-900/55'
           }`}
         >
           {capabilities.supportsDirectDisk ? (
@@ -262,24 +259,23 @@ export const BrowserBanner: React.FC<BrowserBannerProps> = ({
                 aria-hidden="true"
               />
               <span className="font-medium text-emerald-200">
-                Direct-to-Disk Ready
+                Auto-Save Ready
               </span>
               <span className="hidden truncate text-slate-400 sm:inline">
-                • {capabilities.browserName} File System Access API active (zero-RAM streaming up to 2 TB+)
+                • Saves directly into a new WarpMesh folder inside your Downloads
               </span>
             </div>
           ) : (
-            <div className="flex min-w-0 items-start gap-2 text-amber-200">
-              <AlertTriangle
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400"
+            <div className="flex min-w-0 items-center gap-2 text-emerald-300">
+              <HardDrive
+                className="h-3.5 w-3.5 shrink-0 text-emerald-400"
                 aria-hidden="true"
               />
-              <span className="leading-relaxed">
-                <strong className="font-semibold text-amber-300">
-                  {capabilities.browserName} Fallback Mode:
-                </strong>{' '}
-                {capabilities.notice ??
-                  'Direct-to-Disk File System Access is unavailable. Using OPFS / streaming fallback—for 100 GB+ or 2 TB transfers, desktop Chrome, Edge, or Brave is recommended.'}
+              <span className="font-medium text-emerald-200">
+                Auto-Download Ready
+              </span>
+              <span className="hidden truncate text-slate-400 sm:inline">
+                • Incoming files save straight to your device&apos;s Downloads folder
               </span>
             </div>
           )}
